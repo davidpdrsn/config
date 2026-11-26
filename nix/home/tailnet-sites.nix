@@ -35,6 +35,12 @@ in {
         machine = "hetzner-1";
         port = 3001;
       };
+      # Games to play, from ~/code/indie-games-2026. Its own launchd agent,
+      # com.davidpdrsn.indie-games-2026, runs scripts/serve.py on this port.
+      games = {
+        machine = "macbook-pro";
+        port = 8417;
+      };
     };
   };
 }
