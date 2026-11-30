@@ -1,5 +1,28 @@
 {
   "nodes": {
+    "ax": {
+      "inputs": {
+        "flake-utils": [
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796054757,
+        "narHash": "sha256-WOPYheXaWDGJ0keD5vFC6SZSTtmzpvcYkAX3j/myIwA=",
+        "owner": "davidpdrsn",
+        "repo": "ax",
+        "rev": "b1316878aa3f18f0d5f961ca580b5335882e1b23",
+        "type": "github"
+      },
+      "original": {
+        "owner": "davidpdrsn",
+        "repo": "ax",
+        "type": "github"
+      }
+    },
     "brew-src": {
       "flake": false,
       "locked": {
@@ -474,6 +497,7 @@
     },
     "root": {
       "inputs": {
+        "ax": "ax",
         "disko": "disko",
         "dnd-character-sheet": "dnd-character-sheet",
         "flake-utils": "flake-utils_2",

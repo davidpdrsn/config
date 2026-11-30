@@ -38,6 +38,11 @@
       url = "git+ssh://git@github.com/davidpdrsn/stonks.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    ax = {
+      url = "github:davidpdrsn/ax";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-utils.follows = "flake-utils";
+    };
 
     # Other dev tools are managed via `just clone-dev-tools` + cargo install.
   };

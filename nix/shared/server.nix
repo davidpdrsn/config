@@ -1,12 +1,18 @@
 {
   lib,
   pkgs,
+  inputs,
   username,
   ...
 }: {
   imports = [
     ./common.nix
     ./packages.nix
+  ];
+
+  # The Mac builds ax from its checkout instead, with `just install` in ~/code/ax.
+  environment.systemPackages = [
+    inputs.ax.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
 
   users.users.root.openssh.authorizedKeys.keys = [
