@@ -23,6 +23,8 @@
 
   networking.hostName = "butbox";
 
+  time.timeZone = "Europe/Copenhagen";
+
   environment.systemPackages = [
     inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code
   ];
