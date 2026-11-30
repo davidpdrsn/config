@@ -236,11 +236,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796059233,
-        "narHash": "sha256-+Dv9mHBjNZvQvCwNXnrk943Jf/BSIhGFzSf/DI+ijqk=",
+        "lastModified": 1796060368,
+        "narHash": "sha256-d0+OCrtRUU3n2ofHfINNBahNKgQL4j9fmnjax4v81lI=",
         "owner": "davidpdrsn",
         "repo": "gaming-backlog",
-        "rev": "4f7229678fb163577ed9a2f0aaa532b150836469",
+        "rev": "b871d8d7eaa73e82ee77092a1c32daf4b1632650",
         "type": "github"
       },
       "original": {
