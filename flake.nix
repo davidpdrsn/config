@@ -38,6 +38,10 @@
       url = "git+ssh://git@github.com/davidpdrsn/stonks.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    gaming-backlog = {
+      url = "github:davidpdrsn/gaming-backlog";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     ax = {
       url = "github:davidpdrsn/ax";
       inputs.nixpkgs.follows = "nixpkgs";

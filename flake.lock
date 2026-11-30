@@ -229,6 +229,26 @@
         "type": "github"
       }
     },
+    "gaming-backlog": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796059233,
+        "narHash": "sha256-+Dv9mHBjNZvQvCwNXnrk943Jf/BSIhGFzSf/DI+ijqk=",
+        "owner": "davidpdrsn",
+        "repo": "gaming-backlog",
+        "rev": "4f7229678fb163577ed9a2f0aaa532b150836469",
+        "type": "github"
+      },
+      "original": {
+        "owner": "davidpdrsn",
+        "repo": "gaming-backlog",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -501,6 +521,7 @@
         "disko": "disko",
         "dnd-character-sheet": "dnd-character-sheet",
         "flake-utils": "flake-utils_2",
+        "gaming-backlog": "gaming-backlog",
         "home-manager": "home-manager",
         "homebrew-cask": "homebrew-cask",
         "homebrew-core": "homebrew-core",

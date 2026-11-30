@@ -35,6 +35,13 @@ in {
         machine = "hetzner-1";
         port = 3001;
       };
+      # Games to play, from github.com/davidpdrsn/gaming-backlog. Keeps its
+      # SQLite database and images in ~/.local/share/tailnet-sites/games.
+      games = {
+        machine = "butbox";
+        port = 8417;
+        package = app "gaming-backlog";
+      };
     };
   };
 }
