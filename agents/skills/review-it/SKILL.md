@@ -16,7 +16,7 @@ Run a review loop with three pi subagents as reviewers, on Opus, Astra and Fable
    - Read this session's transcript for the decisions made, and flag code that doesn't match them. Write the path from `$PI_SESSION_FILE` into the task. The reviewers have their own sessions, so the variable won't point to yours.
    - End the reply with the full review. The final message is the result you get back.
 3. Wait for all reviewers with `subagent_wait` and `ids: ["reviewer-opus", "reviewer-astra", "reviewer-fable"]`.
-4. Merge the reviews. A finding more than one reviewer raises counts once. Check each finding against the code before acting on it. A finding that changes or expands the scope, such as a new feature, a different design or work beyond the branch's goal, goes to the user to decide. Don't act on it yourself.
+4. Merge the reviews. A finding more than one reviewer raises counts once. Check each finding against the code before acting on it. A finding that changes or expands the scope, such as a new feature, a different design or work beyond the branch's goal, goes to the user to decide. Don't act on it yourself. Agents, especially Astra, really love expanding scope to cover more cases, be very aware of such things and always ask the user for confirmation before continueing.
 5. Loop:
    - Fix the findings that hold up and matter, including refactors that simplify the code. Skip edge cases, nits and speculation.
    - Commit the fixes.
