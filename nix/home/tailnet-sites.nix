@@ -15,6 +15,14 @@
   ...
 }: let
   app = name: inputs.${name}.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  # Serves the files in the site's directory, ~/.local/share/tailnet-sites/<name>.
+  staticFiles = pkgs.writeShellApplication {
+    name = "static-files";
+    runtimeInputs = [pkgs.python3];
+    text = ''
+      exec python3 -m http.server "$PORT" --bind 127.0.0.1
+    '';
+  };
 in {
   imports = [../lib/tailnet-sites.nix];
 
@@ -41,6 +49,14 @@ in {
         machine = "butbox";
         port = 8417;
         package = app "gaming-backlog";
+      };
+      # Research report on how engineers review and merge AI-written code.
+      # Copy the built site from ~/research-ai-review/site into
+      # ~/.local/share/tailnet-sites/ai-review yourself; it stays out of git.
+      ai-review = {
+        machine = "butbox";
+        port = 8418;
+        package = staticFiles;
       };
     };
   };
