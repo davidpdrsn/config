@@ -65,6 +65,7 @@
     enable = true;
     taps = [
       "homebrew/cask"
+      "alexays/tap"
     ];
     brews = [
       # install things with nixpkgs if at all possible!
@@ -94,6 +95,7 @@
       "zoom"
       "slack"
       "cameracontroller"
+      "alexays/tap/lilo"
     ];
 
     masApps = {

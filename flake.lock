@@ -249,6 +249,22 @@
         "type": "github"
       }
     },
+    "homebrew-alexays": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794308005,
+        "narHash": "sha256-KJFneAeQzWvoAxS3DxeA0tg+TlSirghoXNyk1wWkJsU=",
+        "owner": "alexays",
+        "repo": "homebrew-tap",
+        "rev": "1269a433b7da97233a47def96b26fbf2611fac8e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "alexays",
+        "repo": "homebrew-tap",
+        "type": "github"
+      }
+    },
     "homebrew-cask": {
       "flake": false,
       "locked": {
@@ -502,6 +518,7 @@
         "dnd-character-sheet": "dnd-character-sheet",
         "flake-utils": "flake-utils_2",
         "home-manager": "home-manager",
+        "homebrew-alexays": "homebrew-alexays",
         "homebrew-cask": "homebrew-cask",
         "homebrew-core": "homebrew-core",
         "llm-agents": "llm-agents",
