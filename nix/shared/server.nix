@@ -77,11 +77,12 @@
   services.fail2ban.enable = true;
 
   # Servers join tagged tag:server, so their keys don't expire and they can
-  # host the tailnet-sites services. A server joins by itself once
-  # `just tailscale-auth-key <host>` has copied the OAuth client's secret to it,
-  # at the next boot or `sudo systemctl restart tailscaled-autoconnect`. As the
-  # operator, ${username} runs tailscale commands without sudo, including
-  # `tailscale serve`. openFirewall opens tailscaled's UDP port, so peers can
+  # host the sites that `ax site publish` puts on the tailnet. A server joins by
+  # itself once `just tailscale-auth-key <host>` has copied the OAuth client's
+  # secret to it, at the next boot or `sudo systemctl restart
+  # tailscaled-autoconnect`. ax site reads the same secret to define services.
+  # As the operator, ${username} runs tailscale commands without sudo,
+  # including `tailscale serve`. openFirewall opens tailscaled's UDP port, so peers can
   # connect directly instead of through a relay.
   services.tailscale = {
     enable = true;
@@ -100,13 +101,11 @@
   # inactive units, so it applied changed flags only at the next boot. Staying
   # active makes a switch restart it when its flags change. A switch starts
   # what active targets want, so multi-user.target starts it if it isn't
-  # active. Home Manager's tailnet-sites sync runs `tailscale serve` as the
-  # operator, so it waits for the flags.
+  # active.
   systemd.services.tailscaled-set = {
     serviceConfig.RemainAfterExit = true;
     wantedBy = ["multi-user.target"];
   };
-  systemd.services."home-manager-${username}".after = ["tailscaled-set.service"];
 
   # tailscaled opens /dev/net/tun, which only exists once the tun module is
   # loaded. The switch that added Tailscale to hetzner-1 didn't load it, and

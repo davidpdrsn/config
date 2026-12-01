@@ -86,8 +86,6 @@
     EOF
   '';
 in {
-  services.tailnet-sites.machine = "macbook-pro";
-
   # Mac-specific SSH: UseKeychain
   programs.ssh.settings."*".UseKeychain = "yes";
 
