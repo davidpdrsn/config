@@ -10,11 +10,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796138314,
-        "narHash": "sha256-NrYOL1RvJdpf+MEkqg+ZBHIoeGcmofLwEdKUHhAbLcc=",
+        "lastModified": 1796139130,
+        "narHash": "sha256-ov3Hk6JjoSkjDboSHvdyR+yOKSlJKSV7dcdFQyCLMJQ=",
         "owner": "davidpdrsn",
         "repo": "ax",
-        "rev": "3fdbbb7f55d12d4dca822f19761a0e5689474120",
+        "rev": "52d2d9ea684e05cb875b6f4bf93f0e4244f5fc83",
         "type": "github"
       },
       "original": {
@@ -226,26 +226,6 @@
       "original": {
         "owner": "numtide",
         "repo": "flake-utils",
-        "type": "github"
-      }
-    },
-    "gaming-backlog": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796060368,
-        "narHash": "sha256-d0+OCrtRUU3n2ofHfINNBahNKgQL4j9fmnjax4v81lI=",
-        "owner": "davidpdrsn",
-        "repo": "gaming-backlog",
-        "rev": "b871d8d7eaa73e82ee77092a1c32daf4b1632650",
-        "type": "github"
-      },
-      "original": {
-        "owner": "davidpdrsn",
-        "repo": "gaming-backlog",
         "type": "github"
       }
     },
@@ -521,7 +501,6 @@
         "disko": "disko",
         "dnd-character-sheet": "dnd-character-sheet",
         "flake-utils": "flake-utils_2",
-        "gaming-backlog": "gaming-backlog",
         "home-manager": "home-manager",
         "homebrew-cask": "homebrew-cask",
         "homebrew-core": "homebrew-core",
@@ -530,7 +509,6 @@
         "nix-homebrew": "nix-homebrew",
         "nixpkgs": "nixpkgs_3",
         "npc-browser": "npc-browser",
-        "stonks": "stonks",
         "website": "website"
       }
     },
@@ -571,27 +549,6 @@
     },
     "rust-overlay_2": {
       "inputs": {
-        "nixpkgs": [
-          "stonks",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1793870170,
-        "narHash": "sha256-0psEeQjs1g9oWQ6eVVGlCom+X3/uHyr6jSMyHVU57u8=",
-        "owner": "oxalica",
-        "repo": "rust-overlay",
-        "rev": "19e0e6c951a7a8a7d3232c64e58d26b89df44c60",
-        "type": "github"
-      },
-      "original": {
-        "owner": "oxalica",
-        "repo": "rust-overlay",
-        "type": "github"
-      }
-    },
-    "rust-overlay_3": {
-      "inputs": {
         "nixpkgs": "nixpkgs_7"
       },
       "locked": {
@@ -606,27 +563,6 @@
         "owner": "oxalica",
         "repo": "rust-overlay",
         "type": "github"
-      }
-    },
-    "stonks": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "rust-overlay": "rust-overlay_2"
-      },
-      "locked": {
-        "lastModified": 1795471325,
-        "narHash": "sha256-/+Feco+C2U/SqRl93fFtwcsJvzBMdoblvf5WR/8C1IY=",
-        "ref": "refs/heads/main",
-        "rev": "999e005a7a25cba95f5de35d0f3ae10184c0ac39",
-        "revCount": 1,
-        "type": "git",
-        "url": "ssh://git@github.com/davidpdrsn/stonks.git"
-      },
-      "original": {
-        "type": "git",
-        "url": "ssh://git@github.com/davidpdrsn/stonks.git"
       }
     },
     "systems": {
@@ -730,7 +666,7 @@
         "flake-utils": "flake-utils_4",
         "naersk": "naersk",
         "nixpkgs": "nixpkgs_6",
-        "rust-overlay": "rust-overlay_3"
+        "rust-overlay": "rust-overlay_2"
       },
       "locked": {
         "lastModified": 1772980185,

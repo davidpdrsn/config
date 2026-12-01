@@ -1,25 +1,8 @@
 {
   config,
-  lib,
   pkgs,
-  inputs,
   ...
 }: {
-  # Games to play, from github.com/davidpdrsn/gaming-backlog, published on the
-  # tailnet with `ax site publish games --port 8417`. Keeps its SQLite database
-  # and images in its working directory. Lingering starts it at boot.
-  systemd.user.services.games = {
-    Unit.Description = "Gaming backlog";
-    Service = {
-      ExecStart = lib.getExe inputs.gaming-backlog.packages.${pkgs.stdenv.hostPlatform.system}.default;
-      WorkingDirectory = "%h/.local/share/tailnet-sites/games";
-      Environment = ["PORT=8417"];
-      Restart = "always";
-      RestartSec = 5;
-    };
-    Install.WantedBy = ["default.target"];
-  };
-
   home.sessionPath = ["/home/davidpdrsn/.local/bin"];
 
   programs.ssh.settings = {
