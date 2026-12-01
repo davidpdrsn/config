@@ -46,9 +46,7 @@
     showhidden = true;
     slow-motion-allowed = true;
     persistent-apps = [
-      "/Applications/Ghostty.app"
-      "/Applications/Arc.app"
-      "/Applications/Discord.app"
+      # no apps by default in the dock
     ];
     magnification = false;
     # hot corners
