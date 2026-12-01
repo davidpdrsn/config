@@ -91,7 +91,6 @@
       "blackhole-2ch"
       "linearmouse"
       "tuple"
-      "bbedit"
       "zoom"
       "slack"
       "cameracontroller"
