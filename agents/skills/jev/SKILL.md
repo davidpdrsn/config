@@ -37,6 +37,25 @@ return result.answers;
 
 `state` is any JSON object. One call answers every question about that state. For a list of items, call `classify` once per item with `Promise.all`. At most four calls run at once and the rest wait.
 
+## Getting the items into the script
+
+A codemode script has no file system, so it loads data through tool calls. `tools.bash({ command })` resolves to `{ output, truncated, exitCode }`, not a string. `tools.read({ path })` resolves to a string. Both cut output at 50 KB, so a script can't load a large JSON file in one call.
+
+Fetch each item with its own call instead. List the item ids first, then load and classify each item in the same `Promise.all`:
+
+```js
+const list = await tools.bash({ command: "gh issue list --state open --limit 500 --json number --jq '.[].number'" });
+const numbers = list.output.trim().split("\n");
+const results = await Promise.all(numbers.map(async (n) => {
+  const r = await tools.bash({ command: `gh issue view ${n} --json number,title,labels,body` });
+  const issue = JSON.parse(r.output);
+  issue.body = issue.body.slice(0, 3000);
+  return { n, result: await models.classify(jev, { state: issue, questions }) };
+}));
+```
+
+For files, such as source files, read each one with `tools.read` in the same way. Return a compact summary from the script, such as one line per item, instead of the raw results.
+
 `classify` doesn't throw on provider errors. Check `stopReason` and read `errorMessage` when it is `"error"`.
 
 ## Answers
