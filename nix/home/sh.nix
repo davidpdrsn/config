@@ -28,6 +28,18 @@
   programs.fish = {
     enable = true;
     generateCompletions = true;
+    # Secrets such as API keys live in ~/.env.local, outside Nix and git. Each line is
+    # KEY=value, and lines that are blank or start with # are skipped. Create it
+    # with mode 0600. This runs in every fish, interactive or not, so programs
+    # started from a shell see the variables.
+    shellInit = ''
+      if test -r ~/.env.local
+        for line in (string match -rv '^\s*(#|$)' < ~/.env.local)
+          set -l kv (string split -m 1 = -- $line)
+          set -gx $kv[1] $kv[2]
+        end
+      end
+    '';
     interactiveShellInit = ''
       set -g fish_greeting
     '';
