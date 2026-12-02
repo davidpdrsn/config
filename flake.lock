@@ -10,11 +10,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796139130,
-        "narHash": "sha256-ov3Hk6JjoSkjDboSHvdyR+yOKSlJKSV7dcdFQyCLMJQ=",
+        "lastModified": 1796214443,
+        "narHash": "sha256-fYehcG3+FCTNLVAginumzN8dv6obcXY970nOtFb4uR0=",
         "owner": "davidpdrsn",
         "repo": "ax",
-        "rev": "52d2d9ea684e05cb875b6f4bf93f0e4244f5fc83",
+        "rev": "06ee1f4c6cac239d3bbf52248aebf7636b0b6486",
         "type": "github"
       },
       "original": {
