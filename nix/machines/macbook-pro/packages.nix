@@ -85,7 +85,6 @@
       "spotify"
       "steam"
       "vlc"
-      "arc"
       "keycastr"
       "poedit"
       "audio-hijack"
