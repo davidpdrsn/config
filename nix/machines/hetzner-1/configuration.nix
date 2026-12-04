@@ -401,8 +401,9 @@ in {
             alias = "/var/www/butlerhq/";
             extraConfig = ''
               # Cloudflare caches images, CSS and JS by extension. Make it
-              # check back so a deploy shows up right away.
-              add_header Cache-Control "no-cache";
+              # check back so a deploy shows up right away. `always` covers
+              # 404s too, or Cloudflare keeps serving them after a deploy.
+              add_header Cache-Control "no-cache" always;
             '';
           };
           "/" = {
