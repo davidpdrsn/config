@@ -106,6 +106,9 @@ in {
   systemd.tmpfiles.rules = [
     "d /opt/dnd-next 0755 root root -"
     "d /opt/wedding-site 0755 root root -"
+    # `just deploy` in ~/code/gitbutler/butler-hq-announcement-post rsyncs
+    # the ButlerHQ page here. Its files aren't part of this config.
+    "d /var/www/butlerhq 0755 ${username} users -"
   ];
   systemd.services.dnd-next = {
     description = "D&D character sheet";
@@ -174,6 +177,8 @@ in {
     llmAgentPackages.codex
     piWrapped
     (pkgs.callPackage ../../shared/packages/pr-digest.nix {inherit piWrapped;})
+    # rsync needs itself on both ends; `just deploy` uses it for /var/www/butlerhq.
+    pkgs.rsync
   ];
   security.sudo.extraRules = [
     {
@@ -390,6 +395,16 @@ in {
         enableACME = true;
         forceSSL = true;
         locations = {
+          # The page finds its files by relative URL, so it needs the slash.
+          "= /butlerhq".return = "301 /butlerhq/";
+          "/butlerhq/" = {
+            alias = "/var/www/butlerhq/";
+            extraConfig = ''
+              # Cloudflare caches images, CSS and JS by extension. Make it
+              # check back so a deploy shows up right away.
+              add_header Cache-Control "no-cache";
+            '';
+          };
           "/" = {
             proxyPass = "http://127.0.0.1:3001";
             extraConfig = ''
