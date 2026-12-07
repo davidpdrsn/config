@@ -87,8 +87,6 @@
       "vlc"
       "keycastr"
       "poedit"
-      "audio-hijack"
-      "blackhole-2ch"
       "linearmouse"
       "tuple"
       "zoom"
