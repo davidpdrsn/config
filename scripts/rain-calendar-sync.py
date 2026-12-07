@@ -33,9 +33,13 @@ class AxError(Exception):
 
 
 def ax(*args):
-    result = subprocess.run(
-        ["ax", "--json", *args], capture_output=True, text=True, timeout=120,
-    )
+    try:
+        result = subprocess.run(
+            ["ax", "--json", *args], capture_output=True, text=True,
+            timeout=120,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise AxError(f"ax {' '.join(args)}: timed out after 120s") from error
     if result.returncode:
         raise AxError(f"ax {' '.join(args)}: {result.stderr.strip()}")
     return json.loads(result.stdout)
