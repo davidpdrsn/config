@@ -2,10 +2,24 @@
   config,
   lib,
   pkgs,
+  inputs,
   ...
 }: {
   # Mac-specific SSH: UseKeychain
   programs.ssh.settings."*".UseKeychain = "yes";
+
+  # The Tubecast worker's key has no passphrase, so it works from launchd.
+  # On hetzner-1 it can only run the worker's commands. Make a new one with:
+  #   ssh-keygen -t ed25519 -N "" -C tubecast-worker -f ~/.ssh/tubecast-worker
+  # and put its public key in hetzner-1's configuration.
+  programs.ssh.settings."tubecast-worker" = {
+    HostName = "46.225.16.43";
+    User = "tubecast";
+    IdentityFile = "~/.ssh/tubecast-worker";
+    IdentitiesOnly = true;
+    StrictHostKeyChecking = "yes";
+    UserKnownHostsFile = "~/.ssh/known_hosts_hetzner";
+  };
 
   # Mac-specific env vars
   home.sessionVariables = {
@@ -107,6 +121,26 @@
       ProcessType = "Background";
       StandardOutPath = "${config.home.homeDirectory}/Library/Logs/target-gc-snapshot.log";
       StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/target-gc-snapshot.err.log";
+    };
+  };
+
+  # Downloads the videos queued on https://tubecast.davidpdrsn.com and
+  # uploads their audio. It runs here because YouTube blocks downloads from
+  # datacenter IPs. Jobs wait on the server while the Mac sleeps.
+  launchd.agents.tubecast-worker = {
+    enable = true;
+    config = {
+      Label = "com.davidpdrsn.tubecast-worker";
+      ProgramArguments = [
+        "${inputs.tubecast.packages.${pkgs.stdenv.hostPlatform.system}.worker}/bin/tubecast-worker"
+        "-ssh-destination"
+        "tubecast-worker"
+      ];
+      RunAtLoad = true;
+      KeepAlive = true;
+      ProcessType = "Background";
+      StandardOutPath = "${config.home.homeDirectory}/Library/Logs/tubecast-worker.log";
+      StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/tubecast-worker.log";
     };
   };
 

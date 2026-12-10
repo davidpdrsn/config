@@ -526,6 +526,7 @@
         "nix-homebrew": "nix-homebrew",
         "nixpkgs": "nixpkgs_3",
         "npc-browser": "npc-browser",
+        "tubecast": "tubecast",
         "website": "website"
       }
     },
@@ -676,6 +677,29 @@
         "owner": "numtide",
         "repo": "treefmt-nix",
         "type": "github"
+      }
+    },
+    "tubecast": {
+      "inputs": {
+        "flake-utils": [
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796927588,
+        "narHash": "sha256-tbX8FDnizOxMhKsrmn8JCNUZS7y6l3I9CceHTN8Cnqk=",
+        "ref": "refs/heads/main",
+        "rev": "f449533e18ff08f9668fda91807f32a642dc177e",
+        "revCount": 1,
+        "type": "git",
+        "url": "ssh://git@github.com/davidpdrsn/tubecast.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/davidpdrsn/tubecast.git"
       }
     },
     "website": {

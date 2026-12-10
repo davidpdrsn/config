@@ -31,6 +31,14 @@
   dndNextAuthCookie = ''
     add_header Set-Cookie "dnd_next_auth=$dnd_next_auth_token; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax";
   '';
+  tubecast = inputs.tubecast.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  tubecastArgs = "-data-dir /var/lib/tubecast -public-url https://tubecast.davidpdrsn.com";
+  proxyHeaders = ''
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  '';
 in {
   imports = [
     ../hetzner/common.nix
@@ -125,6 +133,45 @@ in {
       Restart = "on-failure";
       RestartSec = 2;
       TimeoutStopSec = 30;
+      NoNewPrivileges = true;
+      PrivateTmp = true;
+      ProtectHome = true;
+      ProtectSystem = "strict";
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectControlGroups = true;
+      RestrictSUIDSGID = true;
+      CapabilityBoundingSet = "";
+    };
+  };
+
+  # Tubecast turns YouTube videos into a podcast feed. The worker that
+  # downloads them runs on the MacBook, since YouTube blocks datacenter IPs,
+  # and connects as this user. Its key can only run the worker's commands.
+  users.groups.tubecast = {};
+  users.users.tubecast = {
+    isSystemUser = true;
+    group = "tubecast";
+    home = "/var/lib/tubecast";
+    # sshd runs the forced command through the user's shell.
+    shell = pkgs.bash;
+    openssh.authorizedKeys.keys = [
+      ''restrict,command="${tubecast}/bin/tubecast ssh-command ${tubecastArgs}" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILaVGTATBv3rucydebfnoQJ845yfsWEb/GIxHVHXN+6I tubecast-worker''
+    ];
+  };
+  systemd.services.tubecast = {
+    description = "Tubecast";
+    wantedBy = ["multi-user.target"];
+    after = ["network.target"];
+    serviceConfig = {
+      ExecStart = "${tubecast}/bin/tubecast serve ${tubecastArgs} -listen 127.0.0.1:3005";
+      User = "tubecast";
+      Group = "tubecast";
+      StateDirectory = "tubecast";
+      StateDirectoryMode = "0700";
+      UMask = "0077";
+      Restart = "on-failure";
+      RestartSec = 2;
       NoNewPrivileges = true;
       PrivateTmp = true;
       ProtectHome = true;
@@ -357,6 +404,33 @@ in {
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
             proxy_set_header X-Forwarded-Proto $scheme;
           '';
+        };
+      };
+      # DNS only in Cloudflare: Overcast's crawler fetches the feed, and the
+      # audio files are too big for Cloudflare's proxy.
+      "tubecast.davidpdrsn.com" = {
+        enableACME = true;
+        forceSSL = true;
+        # The password is in 1Password as "tubecast.davidpdrsn.com". It's 32
+        # random characters, so publishing its bcrypt hash here is safe.
+        basicAuthFile = pkgs.writeText "tubecast-htpasswd" ''
+          david:$2y$05$UUqXyzTxoFdL9cJPM5EDReX6Llzh74FZaaUIWS85jukQoj5BQbK96
+        '';
+        locations."/" = {
+          proxyPass = "http://127.0.0.1:3005";
+          extraConfig = proxyHeaders;
+        };
+        # The feed, artwork and audio for podcast apps. Their URLs hold a
+        # secret token instead.
+        locations."/public/" = {
+          proxyPass = "http://127.0.0.1:3005";
+          extraConfig =
+            ''
+              auth_basic off;
+              # Stream audio files instead of spooling them to disk first.
+              proxy_buffering off;
+            ''
+            + proxyHeaders;
         };
       };
       "dnd.davidpdrsn.com" = {

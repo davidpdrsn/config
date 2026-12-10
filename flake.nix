@@ -38,6 +38,11 @@
       url = "github:davidpdrsn/npc-browser";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    tubecast = {
+      url = "git+ssh://git@github.com/davidpdrsn/tubecast.git";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-utils.follows = "flake-utils";
+    };
     ax = {
       url = "github:davidpdrsn/ax";
       inputs.nixpkgs.follows = "nixpkgs";
