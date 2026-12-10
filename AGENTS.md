@@ -16,6 +16,8 @@ When running into configuration issues, never run random commands to try and fix
 
 Never manually copy nix files onto the servers. Use the normal deployment workflow.
 
+Don't open pull requests in this repo. Land a branch with `but merge <branch> --yes`, then `but pull`.
+
 ## Sites on the tailnet
 
 Sites at https://<name>.tailbfde08.ts.net aren't part of this config. Publish one with `ax site publish` on a server, such as butbox, and see `ax site --help`. It needs no switch. `ax site list` shows where each site runs and what it serves.
