@@ -26,11 +26,53 @@
   llmAgentPackages = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
   piWrapped = import ../../lib/pi-wrapped.nix {inherit pkgs inputs;};
   # Basic auth is forgotten whenever the browser session ends, so successful
-  # dnd-next requests also get a long-lived cookie that skips the prompt. Only
-  # add this to locations behind auth; public locations would leak the token.
-  dndNextAuthCookie = ''
-    add_header Set-Cookie "dnd_next_auth=$dnd_next_auth_token; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax";
-  '';
+  # requests to a site also get a long-lived cookie that skips the prompt.
+  # The service generates the cookie's token into an nginx include, so it never
+  # enters the Nix store. Delete the file and restart nginx to rotate it, which
+  # signs everyone out.
+  authCookie = name: let
+    var = builtins.replaceStrings ["-"] ["_"] name;
+    nginxVar = suffix: "$" + var + suffix;
+    file = "/var/lib/nginx-secrets/${name}-auth.conf";
+  in {
+    inherit file;
+    # Use as auth_basic's realm. A valid cookie turns it into "off".
+    realm = nginxVar "_auth_realm";
+    # Only add this to locations behind auth; public locations would leak the token.
+    setCookie = ''
+      add_header Set-Cookie "${var}_auth=${nginxVar "_auth_token"}; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax";
+    '';
+    service = {
+      description = "Generate ${name} auth cookie token";
+      wantedBy = ["multi-user.target" "nginx.service"];
+      before = ["nginx.service"];
+      path = [pkgs.coreutils];
+      serviceConfig.Type = "oneshot";
+      script = ''
+        file=${file}
+        if [ -e "$file" ]; then
+          exit 0
+        fi
+        token=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
+        mkdir -p /var/lib/nginx-secrets
+        tmp=$(mktemp /var/lib/nginx-secrets/.${name}-auth.XXXXXX)
+        cat > "$tmp" <<EOF
+        map \$cookie_${var}_auth \${nginxVar "_auth_realm"} {
+            default secured;
+            "$token" off;
+        }
+        map \$host \${nginxVar "_auth_token"} {
+            default "$token";
+        }
+        EOF
+        chown root:nginx "$tmp"
+        chmod 0440 "$tmp"
+        mv "$tmp" "$file"
+      '';
+    };
+  };
+  dndNextAuth = authCookie "dnd-next";
+  tubecastAuth = authCookie "tubecast";
   tubecast = inputs.tubecast.packages.${pkgs.stdenv.hostPlatform.system}.default;
   tubecastArgs = "-data-dir /var/lib/tubecast -public-url https://tubecast.davidpdrsn.com";
   proxyHeaders = ''
@@ -256,36 +298,8 @@ in {
     }
   ];
 
-  # Defines the dnd-next auth cookie maps that nginx includes. The token never
-  # enters the Nix store; delete the file and restart nginx to rotate it.
-  systemd.services.dnd-next-auth-token = {
-    description = "Generate dnd-next auth cookie token";
-    wantedBy = ["multi-user.target" "nginx.service"];
-    before = ["nginx.service"];
-    path = [pkgs.coreutils];
-    serviceConfig.Type = "oneshot";
-    script = ''
-      file=/var/lib/nginx-secrets/dnd-next-auth.conf
-      if [ -e "$file" ]; then
-        exit 0
-      fi
-      token=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
-      mkdir -p /var/lib/nginx-secrets
-      tmp=$(mktemp /var/lib/nginx-secrets/.dnd-next-auth.XXXXXX)
-      cat > "$tmp" <<EOF
-      map \$cookie_dnd_next_auth \$dnd_next_auth_realm {
-          default secured;
-          "$token" off;
-      }
-      map \$host \$dnd_next_auth_token {
-          default "$token";
-      }
-      EOF
-      chown root:nginx "$tmp"
-      chmod 0440 "$tmp"
-      mv "$tmp" "$file"
-    '';
-  };
+  systemd.services.dnd-next-auth-token = dndNextAuth.service;
+  systemd.services.tubecast-auth-token = tubecastAuth.service;
 
   systemd.services.dnd-character-sheet = {
     # The first deployment creates this profile. Until then, skip startup.
@@ -302,10 +316,11 @@ in {
 
   services.nginx = {
     enable = true;
-    # The x86 default (64) is too small for the 64-character dnd-next token.
+    # The x86 default (64) is too small for the 64-character auth cookie tokens.
     mapHashBucketSize = 128;
     appendHttpConfig = ''
-      include /var/lib/nginx-secrets/dnd-next-auth.conf;
+      include ${dndNextAuth.file};
+      include ${tubecastAuth.file};
     '';
     virtualHosts = {
       "dnd-next.davidpdrsn.com" = {
@@ -314,8 +329,7 @@ in {
           gzip_vary on;
           gzip_types text/css application/javascript application/json image/svg+xml;
 
-          # A valid dnd_next_auth cookie turns the realm into "off".
-          auth_basic $dnd_next_auth_realm;
+          auth_basic ${dndNextAuth.realm};
           auth_basic_user_file /var/lib/nginx-secrets/htpasswd;
         '';
         enableACME = true;
@@ -343,7 +357,7 @@ in {
               proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
               proxy_set_header X-Forwarded-Proto $scheme;
             ''
-            + dndNextAuthCookie;
+            + dndNextAuth.setCookie;
         };
         locations."/" = {
           proxyPass = "http://127.0.0.1:3002";
@@ -354,7 +368,7 @@ in {
               proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
               proxy_set_header X-Forwarded-Proto $scheme;
             ''
-            + dndNextAuthCookie;
+            + dndNextAuth.setCookie;
         };
       };
       "www.pedersenlarsen.wedding" = {
@@ -413,12 +427,15 @@ in {
         forceSSL = true;
         # The password is in 1Password as "tubecast.davidpdrsn.com". It's 32
         # random characters, so publishing its bcrypt hash here is safe.
-        basicAuthFile = pkgs.writeText "tubecast-htpasswd" ''
-          david:$2y$05$UUqXyzTxoFdL9cJPM5EDReX6Llzh74FZaaUIWS85jukQoj5BQbK96
+        extraConfig = ''
+          auth_basic ${tubecastAuth.realm};
+          auth_basic_user_file ${pkgs.writeText "tubecast-htpasswd" ''
+            david:$2y$05$UUqXyzTxoFdL9cJPM5EDReX6Llzh74FZaaUIWS85jukQoj5BQbK96
+          ''};
         '';
         locations."/" = {
           proxyPass = "http://127.0.0.1:3005";
-          extraConfig = proxyHeaders;
+          extraConfig = proxyHeaders + tubecastAuth.setCookie;
         };
         # The feed, artwork and audio for podcast apps. Their URLs hold a
         # secret token instead.
