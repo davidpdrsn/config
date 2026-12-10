@@ -159,6 +159,23 @@
   # tailscaled names the node after it. This matches the LocalHostName.
   networking.hostName = "Davids-MacBook-Pro";
 
+  # Keep Spotlight out of ~/code. Agents rewrite files and build targets there
+  # all day, and mds_stores would reindex them. The Search Privacy list in
+  # System Settings is the Exclusions array of this plist. mds reads it at
+  # start, so it restarts once the path is added.
+  system.activationScripts.postActivation.text = ''
+    spotlight_config=/System/Volumes/Data/.Spotlight-V100/VolumeConfiguration.plist
+    spotlight_exclude=/Users/${username}/code
+    if ! /usr/libexec/PlistBuddy -c "Print :Exclusions" "$spotlight_config" 2>/dev/null \
+      | sed 's/^ *//' | grep -qxF "$spotlight_exclude"; then
+      echo "excluding $spotlight_exclude from Spotlight..."
+      /usr/libexec/PlistBuddy -c "Print :Exclusions" "$spotlight_config" >/dev/null 2>&1 \
+        || /usr/libexec/PlistBuddy -c "Add :Exclusions array" "$spotlight_config"
+      /usr/libexec/PlistBuddy -c "Add :Exclusions: string $spotlight_exclude" "$spotlight_config"
+      killall mds || true
+    fi
+  '';
+
   # Install 1Password CLI and copy it to /usr/local/bin/op so the
   # desktop app integration (biometric unlock) works
   programs._1password.enable = true;
