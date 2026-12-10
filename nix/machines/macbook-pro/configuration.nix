@@ -131,6 +131,13 @@
   security.pam.services.sudo_local.touchIdAuth = true;
   security.pam.services.sudo_local.reattach = true;
 
+  # `just switch` runs this without a password. It is passwordless root for
+  # anything running as ${username}, since darwin-rebuild activates whatever
+  # flake it is given.
+  security.sudo.extraConfig = ''
+    ${username} ALL=(root) NOPASSWD: /run/current-system/sw/bin/darwin-rebuild
+  '';
+
   programs.ssh.extraConfig = ''
     Host github.com
       User git

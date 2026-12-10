@@ -2,11 +2,11 @@
 default:
     @just --list --unsorted | tail -n +2 | awk '{print $1}' | grep -v '^default$' | fzf --no-sort | xargs -r just || true
 
-# Build and apply changes (requires sudo)
+# Build and apply changes (passwordless sudo, see security.sudo in the machine configs)
 switch:
     #!/usr/bin/env bash
     if [ "$(uname)" = "Darwin" ]; then
-        sudo -H nix run '.#darwin-rebuild' -- switch --flake '.#macos'
+        sudo -H /run/current-system/sw/bin/darwin-rebuild switch --flake '.#macos'
     else
         sudo nixos-rebuild switch --flake ".#$(hostname)"
     fi
