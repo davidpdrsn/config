@@ -265,7 +265,6 @@ in {
     activateWeddingSite
     llmAgentPackages.codex
     piWrapped
-    (pkgs.callPackage ../../shared/packages/pr-digest.nix {inherit piWrapped;})
     # rsync needs itself on both ends; `just deploy` uses it for /var/www/butlerhq.
     pkgs.rsync
   ];

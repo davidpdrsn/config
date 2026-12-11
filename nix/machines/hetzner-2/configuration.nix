@@ -10,45 +10,9 @@
   piWrapped = import ../../lib/pi-wrapped.nix {inherit pkgs inputs;};
   llmAgentPackages = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
 
-  prDigest = name: repo: title: {
-    systemd.services."${name}-pr-digest" = {
-      description = "Email the daily ${title} merged PR digest";
-      wants = ["network-online.target"];
-      after = ["network-online.target"];
-      path = [(pkgs.callPackage ../../shared/packages/mail-me.nix {})];
-      environment.HOME = "/home/${username}";
-      serviceConfig = {
-        Type = "oneshot";
-        User = username;
-        WorkingDirectory = "/home/${username}";
-        TimeoutStartSec = "2h";
-      };
-      script = ''
-        set -euo pipefail
-        status=0
-        digest=$(/run/current-system/sw/bin/pr-digest ${pkgs.lib.escapeShellArg repo}) || status=$?
-        if [ -n "$digest" ]; then
-          printf '%s\n' "$digest" | mail-me --html ${pkgs.lib.escapeShellArg "${title} daily PR digest"}
-        fi
-        exit "$status"
-      '';
-    };
-
-    systemd.timers."${name}-pr-digest" = {
-      description = "Send the ${title} PR digest at 16:00 Copenhagen time";
-      wantedBy = ["timers.target"];
-      timerConfig = {
-        OnCalendar = "*-*-* 16:00:00 Europe/Copenhagen";
-        Persistent = true;
-        AccuracySec = "1s";
-      };
-    };
-  };
-
   serverPackages = [
     llmAgentPackages.codex
     piWrapped
-    (pkgs.callPackage ../../shared/packages/pr-digest.nix {inherit piWrapped;})
     pkgs.chromium
     pkgs.curl
     pkgs.fd
@@ -75,11 +39,6 @@ in {
   imports = [
     ../hetzner/common.nix
     ./hardware.nix
-    (prDigest "gitbutler" "gitbutlerapp/gitbutler" "GitButler")
-    (prDigest "but-dev" "gitbutlerapp/but-dev" "but-dev")
-    (prDigest "axum" "tokio-rs/axum" "axum")
-    (prDigest "tower" "tower-rs/tower" "tower")
-    (prDigest "tower-http" "tower-rs/tower-http" "tower-http")
   ];
 
   environment.systemPackages = serverPackages;

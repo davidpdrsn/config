@@ -19,7 +19,6 @@
     webScreenshot = pkgs.callPackage ./packages/web-screenshot.nix {};
     tuiRecord = pkgs.callPackage ./packages/tui-record.nix {};
     piWrapped = import ../../lib/pi-wrapped.nix {inherit pkgs inputs;};
-    prDigest = pkgs.callPackage ../../shared/packages/pr-digest.nix {inherit piWrapped;};
     flarectl = opWrapped {
       name = "flarectl";
       env = {
@@ -54,7 +53,6 @@
       llmAgentPackages.codex
       llmAgentPackages.claude-code
       piWrapped
-      prDigest
     ];
 
   fonts.packages = with pkgs; [
