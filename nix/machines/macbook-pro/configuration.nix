@@ -150,6 +150,12 @@
   # `sudo tailscale up`.
   services.tailscale.enable = true;
 
+  # Without a ProcessType, launchd runs tailscaled's threads at utility
+  # priority (20). Agent builds keep the Mac busy at default priority (31), and
+  # tailnet pings then took 416 ms on average, up to 2.5 s. Interactive gives
+  # tailscaled the scheduling priority of an app in use.
+  launchd.daemons.tailscaled.serviceConfig.ProcessType = "Interactive";
+
   # tailscaled writes its own files to /etc/resolver, including one for the
   # tailnet's domain. It reports a health warning when it finds a symlink out of
   # the directory there, so don't add nix-darwin's resolver file for ts.net.
