@@ -6,7 +6,7 @@ Personal nix configuration.
 
 - `just check` - Validate the flake structure
 - `just build` - Build the system configuration without activating
-- `just switch` - Build and apply changes
+- `just switch` - Build and apply changes. It needs no password.
 
 ## Important
 
