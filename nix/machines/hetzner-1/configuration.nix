@@ -425,12 +425,11 @@ in {
         enableACME = true;
         forceSSL = true;
         # The password is in 1Password as "tubecast.davidpdrsn.com". It's 32
-        # random characters, so publishing its bcrypt hash here is safe.
+        # random characters. Its htpasswd file is installed by hand, root:nginx
+        # with mode 0440, so the hash stays out of this repo.
         extraConfig = ''
           auth_basic ${tubecastAuth.realm};
-          auth_basic_user_file ${pkgs.writeText "tubecast-htpasswd" ''
-            david:$2y$05$UUqXyzTxoFdL9cJPM5EDReX6Llzh74FZaaUIWS85jukQoj5BQbK96
-          ''};
+          auth_basic_user_file /var/lib/nginx-secrets/tubecast-htpasswd;
         '';
         locations."/" = {
           proxyPass = "http://127.0.0.1:3005";
