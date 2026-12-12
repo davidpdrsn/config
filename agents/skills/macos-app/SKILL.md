@@ -1,6 +1,6 @@
 ---
 name: macos-app
-description: Use when building, changing, or testing a native macOS app.
+description: Use when building, changing, signing, or testing a native macOS app.
 ---
 
 # macOS app development
@@ -71,11 +71,25 @@ install:
     mkdir -p "{{ app }}/Contents/MacOS"
     cp "$(swift build -c release --show-bin-path)/MyApp" "{{ app }}/Contents/MacOS/"
     cp Support/Info.plist "{{ app }}/Contents/"
-    codesign --force --sign - "{{ app }}"
+    codesign --force --timestamp=none --sign "$(security find-identity -v -p codesigning | awk '/"Apple Development: / { print $2; exit }')" "{{ app }}"
     open -g "{{ app }}"
 ```
 
 `Info.plist` needs `CFBundleExecutable`, `CFBundleIdentifier`, `CFBundleName`, `CFBundlePackageType` (`APPL`), `LSMinimumSystemVersion` and `NSPrincipalClass` (`NSApplication`).
+
+## Signing
+
+Sign with the `Apple Development: David Pedersen (65X87NL8ZH)` identity in the login keychain, team T7C44MC7U8. Don't sign ad hoc (`--sign -`). macOS ties privacy grants (screen recording, accessibility, files, notifications) and keychain item access to the signature's designated requirement. An ad hoc signature's requirement is the hash of the binary, so every build looks like a new app and the user has to grant everything again. With the Apple Development identity the requirement is the bundle identifier plus the certificate's name, which stays the same across builds and certificate renewals.
+
+- If the script can't find the identity, fail or warn loudly rather than falling back to ad hoc in silence. `~/code/agent/scripts/macos-signing.sh` warns and falls back.
+- Sign nested helpers and binaries before the bundle, each with `--identifier <bundle id>.<name>`.
+- `--timestamp=none` skips Apple's timestamp server, so signing works offline. Only notarized builds need a timestamp.
+- Check with `codesign -d -r- <app>`. The designated requirement should name the identifier and `certificate leaf[subject.CN]`, not a `cdhash`.
+- The certificate expires 2027-04-12. When it's missing or expired, building any Xcode project of the team with automatic signing and the App Store Connect API key makes a new one (see the ios-app skill for the flags). Never sign in to Xcode's Accounts for this.
+
+An app that needs entitlements backed by a provisioning profile, such as push, iCloud or app groups, has to be built with `xcodebuild` and automatic signing. Pass the App Store Connect API key exactly as the ios-app skill describes, never the Apple ID in Xcode's settings. Provisioning through that account while the screen is locked can't read its token and signs Xcode out.
+
+Notarization and Developer ID signing are only for giving the app to other people's Macs. Apps that run on David's own Macs don't need them.
 
 After installing, check that the app is still running a few seconds later. A release build can crash on real data that fixtures don't have.
 
