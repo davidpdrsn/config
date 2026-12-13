@@ -689,11 +689,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796935091,
-        "narHash": "sha256-NSIxWgU3lh8J34hffEMS2UijntYHS9ETokpNFxO/3YA=",
+        "lastModified": 1797196027,
+        "narHash": "sha256-RNXm4PMfWng6ma63eO0TUXzl1Dv5eQwwpyphP1QabWY=",
         "ref": "refs/heads/main",
-        "rev": "7166e0306a70fe877d106a3977386d7977bd2258",
-        "revCount": 2,
+        "rev": "aa72539636ec83b227c2eaa893f2669cd9e00d4b",
+        "revCount": 3,
         "type": "git",
         "url": "ssh://git@github.com/davidpdrsn/tubecast.git"
       },
