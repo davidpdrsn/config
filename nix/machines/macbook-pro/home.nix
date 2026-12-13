@@ -156,17 +156,21 @@
     mkdir -p ~/Library/Logs
   '';
 
-  # might have to run this once
-  #   ssh-add --apple-use-keychain ~/.ssh/id_ed25519
-  home.activation.addGithubKeyToKeychain = ''
-    key="${config.home.homeDirectory}/.ssh/id_ed25519"
-    if [ -f "$key" ]; then
-      if [ -z "''${SSH_AUTH_SOCK:-}" ]; then
-        export SSH_AUTH_SOCK="$(/bin/launchctl getenv SSH_AUTH_SOCK || true)"
-      fi
-      /usr/bin/ssh-add --apple-use-keychain "$key" >/dev/null 2>&1 || true
-    fi
-  '';
+  # The ssh-agent starts empty after a restart, and ssh with BatchMode, as agents
+  # run it, can't ask for a passphrase. So at login this loads every key whose
+  # passphrase is in the login keychain. Store a key's passphrase there once with
+  # Apple's ssh-add, which asks for it:
+  #   /usr/bin/ssh-add --apple-use-keychain ~/.ssh/servers ~/.ssh/id_ed25519
+  launchd.agents.ssh-add-keychain = {
+    enable = true;
+    config = {
+      Label = "com.davidpdrsn.ssh-add-keychain";
+      ProgramArguments = ["/usr/bin/ssh-add" "--apple-load-keychain"];
+      RunAtLoad = true;
+      StandardOutPath = "${config.home.homeDirectory}/Library/Logs/ssh-add-keychain.log";
+      StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/ssh-add-keychain.err.log";
+    };
+  };
 
   launchd.agents.obsidian-auto-commit-push = {
     enable = true;
