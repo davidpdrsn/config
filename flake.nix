@@ -26,10 +26,6 @@
       url = "github:homebrew/homebrew-cask";
       flake = false;
     };
-    homebrew-alexays = {
-      url = "github:alexays/homebrew-tap";
-      flake = false;
-    };
 
     llm-agents.url = "github:numtide/llm-agents.nix";
     website.url = "git+ssh://git@github.com/davidpdrsn/website.git";
@@ -61,7 +57,6 @@
     nix-homebrew,
     homebrew-core,
     homebrew-cask,
-    homebrew-alexays,
     ...
   }: let
     # Common arguments passed to all system and home-manager modules
@@ -137,7 +132,6 @@
               taps = {
                 "homebrew/homebrew-core" = homebrew-core;
                 "homebrew/homebrew-cask" = homebrew-cask;
-                "alexays/homebrew-tap" = homebrew-alexays;
               };
               mutableTaps = false;
             };
