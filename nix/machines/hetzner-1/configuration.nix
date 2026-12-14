@@ -522,4 +522,13 @@ in {
   #   sudo rm /var/lib/nginx-secrets/dnd-next-auth.conf && sudo systemctl restart nginx
 
   networking.firewall.allowedTCPPorts = [22 80 443];
+
+  # Run generic Linux binaries, such as the GitButler CLI from its install script.
+  programs.nix-ld = {
+    enable = true;
+    libraries = with pkgs; [
+      stdenv.cc.cc.lib
+      stdenv.cc.libc
+    ];
+  };
 }
