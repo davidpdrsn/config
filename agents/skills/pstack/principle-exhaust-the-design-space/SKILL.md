@@ -13,4 +13,4 @@ It also applies to product design decisions where user experience depends on fee
 
 Prioritize building fake ui for validation first. Build the real implementation when a ui has been selected.
 
-Use prove-it skill for human review of prototypes.
+Show the prototypes to the user side by side and let them pick one.

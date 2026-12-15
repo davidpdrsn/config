@@ -1,6 +1,6 @@
 ---
 name: tui-record
-description: Record a terminal app as an mp4 or take PNG screenshots of it with the `tui-record` CLI, driving it with keys and mouse events. Use it to prove that a TUI feature or fix works, or to show a TUI bug, for example when sending proof through Prove It.
+description: Record a terminal app as an mp4 or take PNG screenshots of it with the `tui-record` CLI, driving it with keys and mouse events. Use it to prove that a TUI feature or fix works, or to show a TUI bug.
 ---
 
 # tui-record
@@ -48,7 +48,7 @@ Use `--session NAME` before the command, or set `TUI_RECORD_SESSION`, to run sev
 - Your pauses between commands are cut down to `--max-idle` seconds (default 2), so you can take your time. To let a state show for longer in the video, `sleep` between commands and raise `--max-idle`.
 - Run the app on throwaway data. For pi, make a session in a temporary directory with `pi --session-dir DIR --model "anthropic/claude-haiku-4-5:off" -p "..."`, then start `pi --session-dir DIR -c`.
 - Watch the result before sending it. Pull a frame with `ffmpeg -ss 5 -i demo.mp4 -frames:v 1 frame.png` and read it.
-- In the Prove It message, say the video was recorded with `tui-record`, and list the steps it shows.
+- When you send the video to the user, say it was recorded with `tui-record`, and list the steps it shows.
 
 ## What to know
 
