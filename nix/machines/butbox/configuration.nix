@@ -23,6 +23,17 @@
 
   networking.hostName = "butbox";
 
+  # With 4 GB of RAM, a release build of the agent server (one rustc of about 2 GB) next to Chromium and the
+  # server filled RAM and the zram swap on 2026-12-16, and the box thrashed until ssh and the agent server
+  # stopped answering. Disk swap takes what zram can't hold. The kernel numbers it below zram's priority of
+  # 5, so zram fills first.
+  swapDevices = [
+    {
+      device = "/var/lib/swapfile";
+      size = 8 * 1024;
+    }
+  ];
+
   time.timeZone = "Europe/Copenhagen";
 
   environment.systemPackages = [
