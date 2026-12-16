@@ -177,7 +177,12 @@ vim.keymap.set("i", "\\u", function()
 end, { desc = "Insert GUID" })
 
 vim.keymap.set("n", "<leader>cm", ":!chmod +x %<cr>", { desc = "Make file executable" })
-vim.keymap.set("n", "<leader>h", ":nohlsearch<cr>", { desc = "Remove search highlight" })
+-- The built-in CTRL-L also clears multicursors, but smart-splits uses CTRL-L
+local multicursor_ns = vim.api.nvim_create_namespace("nvim.multicursor")
+vim.keymap.set("n", "<leader>h", function()
+    vim.cmd.nohlsearch()
+    vim.api.nvim_buf_clear_namespace(0, multicursor_ns, 0, -1)
+end, { desc = "Remove search highlight and multicursors" })
 vim.keymap.set("n", "<leader>gg", function()
     require("live_diff").toggle()
 end, { desc = "Toggle live diff" })
@@ -298,8 +303,8 @@ vim.keymap.set("n", "j", "gj", { desc = "Move one line down" })
 -- make Y work as expected
 vim.keymap.set("n", "Y", "y$", { desc = "Yank until end of line" })
 
--- disable useless and annoying keys
-vim.keymap.set("n", "Q", "<Nop>", { desc = "NOP" })
+-- keep the "ae" key from vim-textobj-entire for the built-in whole-buffer object
+vim.keymap.set({ "o", "x" }, "ae", "al", { desc = "Whole buffer" })
 
 -- resize windows with the shift+arrow keys
 vim.keymap.set("n", "<s-up>", "10<C-W>+", { desc = "Increase window size" })

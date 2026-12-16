@@ -161,13 +161,6 @@ return {
             require("numb").setup()
         end,
     },
-    -- "ae" text object
-    {
-        "kana/vim-textobj-entire",
-        dependencies = {
-            "kana/vim-textobj-user",
-        },
-    },
     -- dependency of other plugins
     { "nvim-lua/plenary.nvim" },
     -- mkdir for full path
@@ -207,8 +200,6 @@ return {
     { "habamax/vim-godot" },
     -- jump to matching thing
     { "andymass/vim-matchup" },
-    -- multiple cursors
-    { "mg979/vim-visual-multi" },
     -- split/join things on multiple lines
     {
         "Wansmer/treesj",
