@@ -66,6 +66,9 @@ trust_level = "trusted"
 [projects."/Users/davidpdrsn/Documents/Codex/2026-09-26/referenced-chatgpt-conversation-this-is-an"]
 trust_level = "trusted"
 
+[projects."/Users/davidpdrsn/code/dnd-next"]
+trust_level = "trusted"
+
 [notice]
 hide_gpt5_1_migration_prompt = true
 
@@ -82,7 +85,7 @@ terminal_title = ["thread-title", "project-name"]
 [tui.model_availability_nux]
 "gpt-5.6-sol" = 4
 gpt-6-astra = 4
-"gpt-6.1-sol" = 3
+"gpt-6.1-sol" = 4
 
 [desktop]
 followUpQueueMode = "steer"
