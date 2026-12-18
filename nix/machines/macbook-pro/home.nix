@@ -82,6 +82,7 @@
       "code/yet-another-slob-multiplexer"
       "code/agent"
       ".agent-worktrees/agent"
+      ".agent-dev-worktrees/agent"
       "code/pi-durable-rust"
       "code/pi-durable-rust-slots"
       "code/gitbutler/hasi"
