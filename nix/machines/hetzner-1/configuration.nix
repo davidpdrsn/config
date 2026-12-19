@@ -267,6 +267,9 @@ in {
     piWrapped
     # rsync needs itself on both ends; `just deploy` uses it for /var/www/butlerhq.
     pkgs.rsync
+    # The Mac backs up the dnd-next database with `sqlite3 .dump`, which reads
+    # a consistent snapshot while the service writes to its WAL file.
+    pkgs.sqlite
   ];
   security.sudo.extraRules = [
     {
@@ -282,6 +285,18 @@ in {
         }
         {
           command = "/run/current-system/sw/bin/activate-wedding-site";
+          options = ["NOPASSWD"];
+        }
+      ];
+    }
+    {
+      # Only the dnd-next user can read its database, so the Mac's backup job
+      # dumps it as that user.
+      users = [username];
+      runAs = "dnd-next";
+      commands = [
+        {
+          command = "/run/current-system/sw/bin/sqlite3 -readonly /var/lib/dnd-next/characters.sqlite .dump";
           options = ["NOPASSWD"];
         }
       ];
