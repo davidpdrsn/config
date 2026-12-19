@@ -2,7 +2,15 @@
   pkgs,
   inputs,
   ...
-}: {
+}: let
+  masApps = {
+    "DaisyDisk" = 411643860;
+    "Fantastical" = 975937182;
+    "Photomator" = 1444636541;
+    "Unforgetful" = 6785630295;
+    "Xcode" = 497799835;
+  };
+in {
   imports = [
     ../../shared/packages.nix
   ];
@@ -91,13 +99,13 @@
       "cameracontroller"
     ];
 
-    masApps = {
-      "DaisyDisk" = 411643860;
-      "Fantastical" = 975937182;
-      "Photomator" = 1444636541;
-      "Unforgetful" = 6785630295;
-      "Xcode" = 497799835;
-    };
+    inherit masApps;
+
+    # mas needs root to install or upgrade an app, and `just switch` can't
+    # type a password, so brew bundle skips these apps. The App Store's own
+    # automatic updates keep them current. A missing one needs `mas install`.
+    onActivation.extraEnv.HOMEBREW_BUNDLE_MAS_SKIP =
+      builtins.concatStringsSep " " (map toString (builtins.attrValues masApps));
 
     onActivation.cleanup = "zap";
     onActivation.autoUpdate = true;
