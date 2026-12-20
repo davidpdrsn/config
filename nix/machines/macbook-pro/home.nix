@@ -93,6 +93,8 @@
       "code/gitbutler/hasi"
       ".agent-worktrees/hasi"
       ".agent-dev-worktrees/hasi"
+      "code/dnd-next"
+      ".gitbutler-worktrees/dnd-next"
       # The fork itself. If a change breaks it, delete target/release/cargo
       # and the flake's cargo takes over.
       "code/cargo"
