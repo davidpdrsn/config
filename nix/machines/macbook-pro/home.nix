@@ -63,11 +63,16 @@
     config.lib.file.mkOutOfStoreSymlink
     "${config.home.homeDirectory}/code/cargo/target/release/cargo";
 
-  # How long the patched cargo keeps build artifacts that no build has used.
-  # Stock cargo ignores the setting.
+  # How long the patched cargo keeps build artifacts that no build has used,
+  # and shared builds, which clone the units of a build from other target dirs
+  # that built them, see ~/code/cargo/FORK.md. Stock cargo ignores both.
   home.file.".cargo/config.toml".text = ''
     [cache.target-clean]
     max-age = "4 days"
+
+    [shared-builds]
+    clone-units = true
+    stats-log = "${config.home.homeDirectory}/.cargo/target-gc/shared-builds.jsonl"
   '';
 
   # Use the patched cargo in these projects, and in everything below them such
