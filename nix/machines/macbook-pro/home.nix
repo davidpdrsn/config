@@ -91,6 +91,8 @@
       "code/pi-durable-rust"
       "code/pi-durable-rust-slots"
       "code/gitbutler/hasi"
+      ".agent-worktrees/hasi"
+      ".agent-dev-worktrees/hasi"
       # The fork itself. If a change breaks it, delete target/release/cargo
       # and the flake's cargo takes over.
       "code/cargo"
