@@ -15,6 +15,7 @@
       "--glob=!build"
       "--glob=!builds"
       "--glob=!.cache"
+      "--glob=!.blood"
       "--glob=!.turbo"
       "--glob=!.svelte-kit"
       "--glob=!.git"

@@ -34,6 +34,7 @@
       ".reload-on-demand.toml"
       ".temp"
       ".tmp"
+      ".blood"
       ".direnv"
       ".claude/settings.local.json"
       ".cache"
