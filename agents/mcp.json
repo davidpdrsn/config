@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "linear": {
+      "description": "Linear issues, projects, cycles, and comments",
+      "url": "https://mcp.linear.app/mcp"
+    },
+    "slack": {
+      "description": "Slack messages, channels, DMs, threads, canvases, and search",
+      "oauth": {
+        "callbackPort": 8765,
+        "clientId": "4737498559169.12630644369254",
+        "clientSecret": "!/usr/local/bin/op read 'op://Personal/Slack Pi MCP/credential'",
+        "scope": "canvases:read channels:history channels:read emoji:read files:read groups:history groups:read im:history im:read lists:read mpim:history mpim:read reactions:read search:read.files search:read.im search:read.mpim search:read.private search:read.public search:read.users users:read users:read.email"
+      },
+      "url": "https://mcp.slack.com/mcp"
+    },
+    "ardia": {
+      "description": "David's Ardia browser: open tabs, logins, reading, clicking and filling pages",
+      "command": "/Users/davidpdrsn/.local/bin/ardia",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

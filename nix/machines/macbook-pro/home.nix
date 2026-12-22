@@ -52,6 +52,46 @@
     )
   '';
 
+  # The Agent app reads ~/.agents. Everything it shares with other agents lives in
+  # this repo's agents/ folder, so ~/.agents only has links to it.
+  home.file.".agents/SYSTEM.md".source =
+    config.lib.file.mkOutOfStoreSymlink
+    "${config.home.homeDirectory}/.pi/agent/SYSTEM.md";
+  home.file.".agents/settings.json".source =
+    (pkgs.formats.json {}).generate "agents-settings.json" {
+      skills = ["${config.home.homeDirectory}/config/agents/skills"];
+    };
+
+  # Pi and the Agent app share one list of MCP servers. The app's settings write
+  # through the link, so servers added there end up in this repo.
+  #
+  # Slack's server has no dynamic client registration, so its entry uses the
+  # "Pi MCP" app (A0CJJJYAV7G) in the GitButler workspace. That app's redirect URL
+  # is http://127.0.0.1:8765/callback, and its user scopes must match `scope`.
+  # /usr/local/bin/op comes from programs._1password in configuration.nix.
+  home.file.".agents/mcp.json".source =
+    config.lib.file.mkOutOfStoreSymlink
+    "${config.home.homeDirectory}/config/agents/mcp.json";
+  home.file.".pi/agent/mcp.json".source =
+    config.lib.file.mkOutOfStoreSymlink
+    "${config.home.homeDirectory}/config/agents/mcp.json";
+
+  # The skills that ship with Ardia, for Codex (~/.agents) and Claude Code. Ardia
+  # doesn't update copies behind a link, so run `just update-ardia-skills` after
+  # an Ardia update.
+  home.file.".agents/skills/ardia".source =
+    config.lib.file.mkOutOfStoreSymlink
+    "${config.home.homeDirectory}/config/agents/skills/ardia";
+  home.file.".agents/skills/cua-driver".source =
+    config.lib.file.mkOutOfStoreSymlink
+    "${config.home.homeDirectory}/config/agents/skills/cua-driver";
+  home.file.".claude/skills/ardia".source =
+    config.lib.file.mkOutOfStoreSymlink
+    "${config.home.homeDirectory}/config/agents/skills/ardia";
+  home.file.".claude/skills/cua-driver".source =
+    config.lib.file.mkOutOfStoreSymlink
+    "${config.home.homeDirectory}/config/agents/skills/cua-driver";
+
   home.file."Library/Application Support/gitbutler/programs.json".source =
     (pkgs.formats.json {}).generate
     "gitbutler-programs.json"

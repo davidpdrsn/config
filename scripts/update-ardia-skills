@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Copies the ardia and cua-driver skills of the installed Ardia into agents/skills.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+# Ardia installs into the home folder and remembers where, so give it a home of its own.
+HOME="$tmp" ARDIA_DATA_DIR="$tmp/data" ardia skills install --target general
+
+for skill in ardia cua-driver; do
+  test -f "$tmp/.agents/skills/$skill/SKILL.md"
+done
+for skill in ardia cua-driver; do
+  rsync -a --delete "$tmp/.agents/skills/$skill/" "agents/skills/$skill/"
+done

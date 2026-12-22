@@ -38,6 +38,10 @@ check:
 install:
     bun install --cwd pi
 
+# Copy the skills that ship with the installed Ardia into agents/skills
+update-ardia-skills:
+    ./scripts/update-ardia-skills
+
 # Update a flake input (interactive picker)
 update:
     ./scripts/nix-update-input
