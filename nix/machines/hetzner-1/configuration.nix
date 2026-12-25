@@ -498,7 +498,7 @@ in {
         forceSSL = true;
         # The user is "wedding". The password's hash stays out of this repo. To
         # set a new one, run this on the server:
-        #   openssl passwd -6 | sed 's/^/wedding:/' > /var/lib/seating-auth/htpasswd
+        #   nix run nixpkgs#openssl -- passwd -6 | sed 's/^/wedding:/' > /var/lib/seating-auth/htpasswd
         extraConfig =
           ''
             gzip on;
