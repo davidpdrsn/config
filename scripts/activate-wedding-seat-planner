@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Installed by NixOS with a fixed PATH. Never execute uploaded code as root.
+service=wedding-seat-planner.service
+directory=/opt/wedding-seat-planner
+
+if [[ $# -gt 1 || (${1:-} != "" && ${1:-} != --check) ]]; then
+  echo "usage: $0 [--check] (binary on stdin)" >&2
+  exit 1
+fi
+if [[ $(id -u) -ne 0 ]]; then
+  echo "Must run as root." >&2
+  exit 1
+fi
+if [[ "$(systemctl show --property=ExecStart --value "$service")" != *"$directory/wedding-seat-planner"* || ! -d "$directory" ]]; then
+  echo "Activate the wedding-seat-planner NixOS configuration first." >&2
+  exit 1
+fi
+if [[ ${1:-} == --check ]]; then
+  exit 0
+fi
+
+is_healthy() {
+  for ((attempt = 0; attempt < 30; attempt++)); do
+    if systemctl is-active --quiet "$service" &&
+      curl --fail --silent --output /dev/null --max-time 2 http://127.0.0.1:3006/; then
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+
+exec 9>/run/lock/activate-wedding-seat-planner.lock
+flock -n 9
+
+staging="$(mktemp "$directory/.wedding-seat-planner.XXXXXXXX")"
+trap 'rm -f -- "$staging"' EXIT
+cat > "$staging"
+description="$(file -b "$staging")"
+if [[ "$description" != *"ELF 64-bit LSB"* || "$description" != *"x86-64"* || "$description" != *"static"* ]]; then
+  echo "Expected a static x86_64 Linux binary, got: $description" >&2
+  exit 1
+fi
+chmod 0755 "$staging"
+if [[ -f "$directory/wedding-seat-planner" ]]; then
+  cp --preserve=mode "$directory/wedding-seat-planner" "$directory/wedding-seat-planner.previous"
+fi
+mv -f "$staging" "$directory/wedding-seat-planner"
+systemctl restart "$service"
+
+if is_healthy; then
+  echo "wedding-seat-planner is healthy."
+  exit 0
+fi
+
+echo "wedding-seat-planner failed its health check. Inspect journalctl -u $service." >&2
+if [[ -f "$directory/wedding-seat-planner.previous" ]]; then
+  staging="$(mktemp "$directory/.wedding-seat-planner.XXXXXXXX")"
+  cp --preserve=mode "$directory/wedding-seat-planner.previous" "$staging"
+  mv -f "$staging" "$directory/wedding-seat-planner"
+  # A crashing binary uses up systemd's start limit, which would refuse this restart.
+  systemctl reset-failed "$service"
+  systemctl restart "$service"
+  if is_healthy; then
+    echo "Rolled back to the previous binary." >&2
+  else
+    echo "Rollback failed too. The site is down." >&2
+  fi
+fi
+exit 1

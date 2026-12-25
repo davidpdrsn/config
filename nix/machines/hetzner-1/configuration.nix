@@ -20,6 +20,11 @@
     runtimeInputs = [pkgs.coreutils pkgs.file pkgs.util-linux pkgs.systemd pkgs.curl];
     text = builtins.readFile ../../../scripts/activate-wedding-site;
   };
+  activateWeddingSeatPlanner = pkgs.writeShellApplication {
+    name = "activate-wedding-seat-planner";
+    runtimeInputs = [pkgs.coreutils pkgs.file pkgs.util-linux pkgs.systemd pkgs.curl];
+    text = builtins.readFile ../../../scripts/activate-wedding-seat-planner;
+  };
   obsidianVaultsPull = import ../../lib/obsidian-vaults-pull.nix {
     inherit pkgs username;
   };
@@ -73,6 +78,7 @@
   };
   dndNextAuth = authCookie "dnd-next";
   tubecastAuth = authCookie "tubecast";
+  seatingAuth = authCookie "seating";
   tubecast = inputs.tubecast.packages.${pkgs.stdenv.hostPlatform.system}.default;
   tubecastArgs = "-data-dir /var/lib/tubecast -public-url https://tubecast.davidpdrsn.com";
   proxyHeaders = ''
@@ -80,6 +86,33 @@
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
+  '';
+  # Cloudflare is in front of these sites, so logs and rate limits need the
+  # visitor's address. Only trust it from https://www.cloudflare.com/ips/.
+  cloudflareRealIp = ''
+    real_ip_header CF-Connecting-IP;
+    set_real_ip_from 173.245.48.0/20;
+    set_real_ip_from 103.21.244.0/22;
+    set_real_ip_from 103.22.200.0/22;
+    set_real_ip_from 103.31.4.0/22;
+    set_real_ip_from 141.101.64.0/18;
+    set_real_ip_from 108.162.192.0/18;
+    set_real_ip_from 190.93.240.0/20;
+    set_real_ip_from 188.114.96.0/20;
+    set_real_ip_from 197.234.240.0/22;
+    set_real_ip_from 198.41.128.0/17;
+    set_real_ip_from 162.158.0.0/15;
+    set_real_ip_from 104.16.0.0/13;
+    set_real_ip_from 104.24.0.0/14;
+    set_real_ip_from 172.64.0.0/13;
+    set_real_ip_from 131.0.72.0/22;
+    set_real_ip_from 2400:cb00::/32;
+    set_real_ip_from 2606:4700::/32;
+    set_real_ip_from 2803:f800::/32;
+    set_real_ip_from 2405:b500::/32;
+    set_real_ip_from 2405:8100::/32;
+    set_real_ip_from 2a06:98c0::/29;
+    set_real_ip_from 2c0f:f248::/32;
   '';
 in {
   imports = [
@@ -137,6 +170,11 @@ in {
     isSystemUser = true;
     group = "dnd-next";
   };
+  users.groups.wedding-seat-planner = {};
+  users.users.wedding-seat-planner = {
+    isSystemUser = true;
+    group = "wedding-seat-planner";
+  };
   users.groups.wedding-site = {};
   users.users.wedding-site = {
     isSystemUser = true;
@@ -156,6 +194,10 @@ in {
   systemd.tmpfiles.rules = [
     "d /opt/dnd-next 0755 root root -"
     "d /opt/wedding-site 0755 root root -"
+    "d /opt/wedding-seat-planner 0755 root root -"
+    # Holds the htpasswd file of seating.pedersenlarsen.wedding. It belongs to
+    # ${username}, so changing the password needs no root.
+    "d /var/lib/seating-auth 0750 ${username} nginx -"
     # `just deploy` in ~/code/gitbutler/butler-hq-announcement-post rsyncs
     # the ButlerHQ page here. Its files aren't part of this config.
     "d /var/www/butlerhq 0755 ${username} users -"
@@ -259,9 +301,38 @@ in {
     };
   };
 
+  systemd.services.wedding-seat-planner = {
+    description = "Wedding seat planner";
+    wantedBy = ["multi-user.target"];
+    after = ["network.target"];
+    unitConfig.ConditionPathExists = "/opt/wedding-seat-planner/wedding-seat-planner";
+    environment.PORT = "3006";
+    serviceConfig = {
+      ExecStart = "/opt/wedding-seat-planner/wedding-seat-planner";
+      User = "wedding-seat-planner";
+      Group = "wedding-seat-planner";
+      StateDirectory = "wedding-seat-planner";
+      StateDirectoryMode = "0700";
+      UMask = "0077";
+      Restart = "on-failure";
+      RestartSec = 2;
+      TimeoutStopSec = 30;
+      NoNewPrivileges = true;
+      PrivateTmp = true;
+      ProtectHome = true;
+      ProtectSystem = "strict";
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectControlGroups = true;
+      RestrictSUIDSGID = true;
+      CapabilityBoundingSet = "";
+    };
+  };
+
   environment.systemPackages = [
     activateDnd
     activateDndNext
+    activateWeddingSeatPlanner
     activateWeddingSite
     llmAgentPackages.codex
     piWrapped
@@ -281,6 +352,10 @@ in {
         }
         {
           command = "/run/current-system/sw/bin/activate-dnd-next";
+          options = ["NOPASSWD"];
+        }
+        {
+          command = "/run/current-system/sw/bin/activate-wedding-seat-planner";
           options = ["NOPASSWD"];
         }
         {
@@ -314,6 +389,7 @@ in {
 
   systemd.services.dnd-next-auth-token = dndNextAuth.service;
   systemd.services.tubecast-auth-token = tubecastAuth.service;
+  systemd.services.seating-auth-token = seatingAuth.service;
 
   systemd.services.dnd-character-sheet = {
     # The first deployment creates this profile. Until then, skip startup.
@@ -335,6 +411,7 @@ in {
     appendHttpConfig = ''
       include ${dndNextAuth.file};
       include ${tubecastAuth.file};
+      include ${seatingAuth.file};
     '';
     virtualHosts = {
       # dnd-next was served here before it replaced dnd-character-sheet.
@@ -397,37 +474,13 @@ in {
         globalRedirect = "pedersenlarsen.wedding";
       };
       "pedersenlarsen.wedding" = {
-        extraConfig = ''
-          gzip on;
-          gzip_vary on;
-          gzip_types text/css text/javascript image/svg+xml;
-
-          # Cloudflare is in front of this site, so rate limits need the guest's
-          # address. Only trust it from https://www.cloudflare.com/ips/.
-          real_ip_header CF-Connecting-IP;
-          set_real_ip_from 173.245.48.0/20;
-          set_real_ip_from 103.21.244.0/22;
-          set_real_ip_from 103.22.200.0/22;
-          set_real_ip_from 103.31.4.0/22;
-          set_real_ip_from 141.101.64.0/18;
-          set_real_ip_from 108.162.192.0/18;
-          set_real_ip_from 190.93.240.0/20;
-          set_real_ip_from 188.114.96.0/20;
-          set_real_ip_from 197.234.240.0/22;
-          set_real_ip_from 198.41.128.0/17;
-          set_real_ip_from 162.158.0.0/15;
-          set_real_ip_from 104.16.0.0/13;
-          set_real_ip_from 104.24.0.0/14;
-          set_real_ip_from 172.64.0.0/13;
-          set_real_ip_from 131.0.72.0/22;
-          set_real_ip_from 2400:cb00::/32;
-          set_real_ip_from 2606:4700::/32;
-          set_real_ip_from 2803:f800::/32;
-          set_real_ip_from 2405:b500::/32;
-          set_real_ip_from 2405:8100::/32;
-          set_real_ip_from 2a06:98c0::/29;
-          set_real_ip_from 2c0f:f248::/32;
-        '';
+        extraConfig =
+          ''
+            gzip on;
+            gzip_vary on;
+            gzip_types text/css text/javascript image/svg+xml;
+          ''
+          + cloudflareRealIp;
         enableACME = true;
         forceSSL = true;
         locations."/" = {
@@ -438,6 +491,33 @@ in {
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
             proxy_set_header X-Forwarded-Proto $scheme;
           '';
+        };
+      };
+      "seating.pedersenlarsen.wedding" = {
+        enableACME = true;
+        forceSSL = true;
+        # The user is "wedding". The password's hash stays out of this repo. To
+        # set a new one, run this on the server:
+        #   openssl passwd -6 | sed 's/^/wedding:/' > /var/lib/seating-auth/htpasswd
+        extraConfig =
+          ''
+            gzip on;
+            gzip_vary on;
+            gzip_types text/css text/javascript application/json;
+
+            auth_basic ${seatingAuth.realm};
+            auth_basic_user_file /var/lib/seating-auth/htpasswd;
+          ''
+          + cloudflareRealIp;
+        locations."/" = {
+          proxyPass = "http://127.0.0.1:3006";
+          extraConfig = proxyHeaders;
+        };
+        # Only the page sets the cookie. Cloudflare can cache CSS and JS, and
+        # must never cache the token.
+        locations."= /" = {
+          proxyPass = "http://127.0.0.1:3006";
+          extraConfig = proxyHeaders + seatingAuth.setCookie;
         };
       };
       # DNS only in Cloudflare: Overcast's crawler fetches the feed, and the
