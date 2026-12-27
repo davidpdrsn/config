@@ -127,3 +127,7 @@ A window that was never ordered in draws controls as blank boxes, and `screencap
 - For hangs, use `sample <pid> 3`.
 - For visual bugs, remove one modifier at a time and re-render.
 - When a change seems not to apply, first prove which build is running.
+
+## Design
+
+Prefer stock controls. Only draw custom controls if necessary.

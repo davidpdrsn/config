@@ -114,3 +114,7 @@ release = "[ ! -x tools/ios-sim/ios-sim ] || tools/ios-sim/ios-sim down"
 ## Removing a test app
 
 `ssh butbox ax site rm <name>`, then delete the folder on butbox and the project. David removes the app from the phone himself. A test app that used the wildcard profile left no App ID in the developer portal.
+
+## Design
+
+Prefer stock controls. Only draw custom controls if necessary.
