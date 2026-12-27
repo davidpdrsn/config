@@ -1,0 +1,230 @@
+#!/usr/bin/env bash
+# Runs an iOS app in a simulator of the checkout's own, without a window. See --help.
+set -euo pipefail
+shopt -s inherit_errexit
+
+usage() {
+    cat <<'USAGE'
+Builds, runs and tests the app in this checkout's own simulator, without opening a window.
+
+  ios-sim [--small] <command> [arguments]
+
+Each checkout, so also each git worktree, has a simulator named ios-app:<its path>. It stays booted. A command that
+needs it makes and boots it if needed, and resets it when another agent used it last: the checkout is on another
+branch then, or IOS_SIM_USER differs. --small uses a second simulator with a small screen.
+
+  build                          builds the app for the simulator, without one, such as in a gate
+  up [app arguments]             builds, installs and launches the app. Run it again after a change
+  launch [app arguments]         launches the installed app again
+  screenshot [prefix]            waits until the screen is still, saves <prefix>-light.png and <prefix>-dark.png, and
+                                 prints their paths. The prefix is build/ios-sim/screenshot by default
+  text-size <size>               such as large, the default, or accessibility-extra-extra-extra-large, the largest
+  record <file.mp4> <seconds>    records the screen
+  record <file.mp4> touch ...    records a touch command, from a still screen to a still screen
+  add-media <file>...            adds photos and videos to the photo library, for the photo picker
+  log [--last <time>] [text]     the app's log lines of the last minute, or such as 5m, that contain the text
+  touch <command>                real touches, the accessibility tree and waits. See touch --help
+  test [options] [arguments]     runs the scheme's tests one at a time and lists what failed. The arguments go to
+                                 xcodebuild, such as -only-testing:AppUITests/MenuTests/testAdd
+       --repeat <n>              runs each test n times and counts the failures
+       --until-failure <n>       runs each test up to n times, until it fails
+  simctl <command> [arguments]   any other simctl command on the simulator, such as simctl openurl app://menu or
+                                 simctl privacy grant photos com.example.app
+  udid                           prints the simulator's udid
+  down                           stops the app, its tests and the touches. Shuts down the small simulator, keeps the
+                                 other booted, and deletes the simulators of checkouts that are gone
+  delete                         deletes this checkout's simulators
+
+The project's settings are in ios-sim.conf in the root of the repository.
+USAGE
+}
+
+fail() {
+    echo "ios-sim: $1" >&2
+    exit 1
+}
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+root="$(git -C "$here" rev-parse --show-toplevel)"
+work="$root/build/ios-sim"
+# Shared by every checkout and project on the Mac: the locks and the built touch runner.
+shared="$HOME/Library/Caches/ios-sim"
+
+prepare=true
+derived_data=build/DerivedData
+device_type="iPhone 17"
+small_device_type="iPhone SE (3rd generation)"
+seconds_per_build=900
+seconds_per_test=60
+seconds_per_test_run=600
+
+# A nix shell points these at an SDK without iOS.
+[[ "${DEVELOPER_DIR:-}" != /nix/* ]] || unset DEVELOPER_DIR SDKROOT
+
+source "$here/limits.sh"
+source "$here/devices.sh"
+source "$here/touch.sh"
+source "$here/tests.sh"
+
+read_settings() {
+    local setting
+    [[ -f "$root/ios-sim.conf" ]] || fail "there is no $root/ios-sim.conf, which names the project, scheme and bundle_id"
+    source "$root/ios-sim.conf"
+    for setting in project scheme bundle_id; do
+        [[ -n "${!setting:-}" ]] || fail "$root/ios-sim.conf doesn't set $setting"
+    done
+    [[ "$project" == *.xcworkspace ]] && project_flag=-workspace || project_flag=-project
+    products="$root/$derived_data/Build/Products/Debug-iphonesimulator"
+}
+
+build() {
+    local action="$1" log="$work/build.log"
+    cd "$root"
+    limited 300 bash -c "$prepare" || fail "\"$prepare\" failed"
+    # Without a simulator's udid, so every build in the checkout shares its results.
+    limited "$seconds_per_build" xcodebuild "$action" -quiet "$project_flag" "$project" -scheme "$scheme" \
+        -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$derived_data" \
+        ARCHS=arm64 >"$log" 2>&1 || {
+        grep -E 'error:' "$log" | sort -u | head -20 >&2 || tail -20 "$log" >&2
+        fail "the build failed, as $log says"
+    }
+    cd "$OLDPWD"
+}
+
+built_app() {
+    local app
+    for app in "$products"/*.app; do
+        if [[ "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist" 2>/dev/null)" == "$bundle_id" ]]; then
+            echo "$app"
+            return
+        fi
+    done
+    fail "the build made no app with the bundle id $bundle_id in $products"
+}
+
+launch() {
+    local udid="$1"
+    shift
+    simctl 60 launch --terminate-running-process "$udid" "$bundle_id" "$@" >/dev/null
+    echo "launched $bundle_id on $(device_name) ($udid)"
+}
+
+still_screenshot() {
+    local udid="$1" out="$2" previous="$work/previous.png"
+    simctl 30 io "$udid" screenshot "$out" >/dev/null 2>&1
+    for _ in {1..10}; do
+        cp "$out" "$previous"
+        simctl 30 io "$udid" screenshot "$out" >/dev/null 2>&1
+        ! cmp -s "$out" "$previous" || return 0
+    done
+    echo "ios-sim: $out still changed after 10 screenshots, so it may show an animation half way" >&2
+}
+
+screenshot() {
+    local udid="$1" prefix="${2:-$work/screenshot}" appearance
+    mkdir -p "$(dirname "$prefix")"
+    # Light comes last, so the simulator is left in its default.
+    for appearance in dark light; do
+        simctl 30 ui "$udid" appearance "$appearance"
+        still_screenshot "$udid" "$prefix-$appearance.png"
+        echo "$prefix-$appearance.png"
+    done
+}
+
+record() {
+    local udid="$1" out="$2" how="${3:-}" log="$work/record.log" recorder status=0
+    shift 3 || fail "record takes a file, and then seconds or a touch command"
+    if [[ "$how" == touch ]]; then
+        touch_screen "$udid" ping
+        set -- touch_between_still_screens "$udid" "$@"
+    elif [[ "$how" =~ ^[0-9]+$ ]]; then
+        set -- sleep "$how"
+    else
+        fail "record takes seconds or touch after the file, not $how"
+    fi
+    limited 300 xcrun simctl io "$udid" recordVideo --codec h264 --force "$out" >"$log" 2>&1 &
+    recorder=$!
+    until grep -q 'Recording started' "$log"; do
+        kill -0 "$recorder" 2>/dev/null || fail "the recording didn't start, as $log says"
+        sleep 0.1
+    done
+    "$@" || status=$?
+    # simctl finishes the file when it is interrupted.
+    kill -INT "$recorder"
+    wait "$recorder" || fail "the recording didn't finish, as $log says"
+    echo "$out"
+    return "$status"
+}
+
+touch_between_still_screens() {
+    local udid="$1" status=0
+    shift
+    touch_screen "$udid" wait-still 2 0.4 2>/dev/null || true
+    touch_screen "$udid" "$@" || status=$?
+    touch_screen "$udid" wait-still 4 0.7 2>/dev/null || true
+    return "$status"
+}
+
+app_log() {
+    local udid="$1" last=1m app predicate
+    shift
+    if [[ "${1:-}" == --last ]]; then
+        last="${2:?--last needs a time, such as 5m}"
+        shift 2
+    fi
+    app="$(simctl 30 get_app_container "$udid" "$bundle_id")"
+    # The path also matches the app's extensions, such as its widgets.
+    predicate="processImagePath CONTAINS \"/${app##*/}/\""
+    [[ -z "${1:-}" ]] || predicate+=" AND eventMessage CONTAINS \"${1//\"/\\\"}\""
+    simctl 120 spawn "$udid" log show --last "$last" --style compact --info --debug --predicate "$predicate"
+}
+
+main() {
+    local command udid
+    kind=default
+    if [[ "${1:-}" == --small ]]; then
+        kind=small
+        shift
+    fi
+    command="${1:-}"
+    shift || { usage >&2; exit 2; }
+    [[ "$command" != touch || "${1:-}" != --help ]] || { touch_usage; exit; }
+    case "$command" in
+        -h | --help) usage; exit ;;
+        text-size | add-media | touch | simctl) [[ $# -gt 0 ]] || fail "$command needs an argument. See ios-sim --help" ;;
+        build | up | launch | screenshot | record | log | test | udid | down | delete) ;;
+        *) fail "unknown command $command. See ios-sim --help" ;;
+    esac
+    read_settings
+    mkdir -p "$work" "$shared"
+
+    case "$command" in
+        build) build build; built_app; return ;;
+        up) build build ;;
+        test) test_app "$@"; return ;;
+        down) down; return ;;
+        delete) delete_devices '.name == $a or .name == $b' "$(device_name default)" "$(device_name small)"; return ;;
+    esac
+
+    udid="$(ready_device)"
+    case "$command" in
+        up)
+            simctl 120 install "$udid" "$(built_app)"
+            launch "$udid" "$@"
+            ;;
+        launch) launch "$udid" "$@" ;;
+        screenshot) screenshot "$udid" "$@" ;;
+        text-size) simctl 30 ui "$udid" content_size "$1" ;;
+        record) record "$udid" "$@" ;;
+        add-media)
+            mark_changed_beyond_a_reset "$udid"
+            simctl 120 addmedia "$udid" "$@"
+            ;;
+        log) app_log "$udid" "$@" ;;
+        touch) touch_screen "$udid" "$@" ;;
+        simctl) simctl 120 "$1" "$udid" "${@:2}" ;;
+        udid) echo "$udid" ;;
+    esac
+}
+
+ending_what_it_starts_when_stopped main "$@"

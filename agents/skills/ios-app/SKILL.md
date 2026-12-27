@@ -60,7 +60,56 @@ Wrap this in `just publish`. For the first install, tell David to open `https://
 
 ## Testing
 
-You can't drive the phone. Test logic with unit tests and UI in the simulator, on a simulator of the project's own, never one David uses. Only ask David to try something on the phone when the simulator can't show it, and say exactly what to tap.
+You can't drive the phone. Test logic with unit tests and UI in the simulator, on the checkout's own simulator as below, never one David uses. Only ask David to try something on the phone when the simulator can't show it, and say exactly what to tap.
+
+## The simulator
+
+`ios-sim/` beside this file has scripts that build, run and test an app in a simulator without a window. Use them instead of raw `simctl` or `xcodebuild test`, above all when agents work in several worktrees at once. They came out of the Agent app's own scripts and haven't had a full run in this form yet. Try each command when a project adopts them, and remove this sentence once they work there.
+
+- Every checkout, so every git worktree, has a simulator of its own, named `ios-app:<its path>`. It stays booted for the next agent.
+- An agent on another branch gets it reset: apps and their data, permissions, keychain, pasteboard, appearance and text size. Set `IOS_SIM_USER` where the branch doesn't tell agents apart, such as in a GitButler workspace.
+- New simulators are cloned from a template, which takes a few minutes to make, once per device type and iOS version. Only one simulator boots at a time on the Mac, and iOS services that crash or restart forever are off.
+- Builds, tests and `simctl` calls have time limits.
+
+### Adopting it
+
+Copy the folder into the project and commit it, so that a change to this skill can't break the project's gate, and the project also works where `~/config` isn't:
+
+```sh
+rsync -a --delete ~/config/agents/skills/ios-app/ios-sim/ tools/ios-sim/
+```
+
+Run the same command to update it. Don't edit the copy. Fix the original here and copy it again. The project's settings are in `ios-sim.conf` in the root of the repository, which bash reads:
+
+```sh
+project=App.xcodeproj                      # or an .xcworkspace
+scheme=App
+bundle_id=com.example.App
+prepare="xcodegen generate --quiet"        # runs before each build. Leave it out if nothing needs to
+# device_type="iPhone 17"  small_device_type="iPhone SE (3rd generation)"  derived_data=build/DerivedData
+# seconds_per_build=900  seconds_per_test=60  seconds_per_test_run=600
+```
+
+It needs bash 5 and jq, and writes only to `build/`, which the project should ignore. In a factory project, add this to `.agents/factory.toml`, so that an agent that gives its worktree back stops what it left running:
+
+```toml
+[delivery]
+release = "[ ! -x tools/ios-sim/ios-sim ] || tools/ios-sim/ios-sim down"
+```
+
+### Commands
+
+`tools/ios-sim/ios-sim --help` lists all of them, and `ios-sim touch --help` the touches.
+
+- `ios-sim build` only builds, for the gate.
+- `ios-sim up [app arguments]` builds, installs and launches. Run it after each change.
+- `ios-sim screenshot [prefix]` takes a light and a dark one once the screen is still.
+- `ios-sim touch tap-label Save`, `touch tap <x> <y>`, `touch swipe`, `touch type` and `touch tree` use the app. Wait with `touch wait-for <seconds> <text>` or `touch wait-still <seconds>`, never with `sleep`.
+- `ios-sim test [-only-testing:...]` runs the tests and lists what failed. `test --repeat 20` counts how often a flaky one fails.
+- `ios-sim --small up` uses a small screen, and `ios-sim text-size accessibility-extra-extra-extra-large` the largest text. Check a changed screen with both.
+- `ios-sim record <file.mp4> touch ...` films a touch, and `ios-sim add-media <file>` fills the photo picker.
+- `ios-sim simctl <command>` runs any other `simctl` command on the checkout's simulator.
+- `ios-sim down` stops the app and deletes the simulators of worktrees that are gone. `ios-sim delete` deletes the checkout's own.
 
 ## Removing a test app
 
