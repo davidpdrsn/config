@@ -104,6 +104,6 @@ deploy-dnd-pinned:
 # Update D&D to latest, commit and land the lock file, then deploy
 update-and-deploy-dnd:
     nix flake update "dnd-character-sheet" --no-warn-dirty
-    /Users/davidpdrsn/code/gitbutler/gitbutler-git/target/release/but commit flake.lock -b update-dnd -m 'update dnd'
-    /Users/davidpdrsn/code/gitbutler/gitbutler-git/target/release/but land update-dnd --yes
+    git commit flake.lock -m 'update dnd'
+    git push origin HEAD:main
     just deploy-dnd-pinned
