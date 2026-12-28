@@ -201,6 +201,8 @@ in {
     # `just deploy` in ~/code/gitbutler/butler-hq-announcement-post rsyncs
     # the ButlerHQ page here. Its files aren't part of this config.
     "d /var/www/butlerhq 0755 ${username} users -"
+    # `just deploy` in ~/code/tirinor-map does the same with the map of Tirinor.
+    "d /var/www/tirinor 0755 ${username} users -"
   ];
   systemd.services.dnd-next = {
     description = "D&D character sheet";
@@ -336,7 +338,7 @@ in {
     activateWeddingSite
     llmAgentPackages.codex
     piWrapped
-    # rsync needs itself on both ends; `just deploy` uses it for /var/www/butlerhq.
+    # rsync needs itself on both ends; `just deploy` uses it for /var/www.
     pkgs.rsync
     # The Mac backs up the dnd-next database with `sqlite3 .dump`, which reads
     # a consistent snapshot while the service writes to its WAL file.
@@ -412,6 +414,14 @@ in {
       include ${dndNextAuth.file};
       include ${tubecastAuth.file};
       include ${seatingAuth.file};
+
+      # These files of the map of Tirinor have a hash in their address, so what
+      # is at one never changes. Everything else is checked on every visit,
+      # also what is missing, or Cloudflare keeps serving that after a deploy.
+      map "$status $request_uri" $tirinor_cache {
+        default "no-cache";
+        "~^(200|304) /tirinor/(assets/|(textures|world)/[^?]+\?[0-9a-f]+$)" "public, max-age=31536000, immutable";
+      }
     '';
     virtualHosts = {
       # dnd-next was served here before it replaced dnd-character-sheet.
@@ -578,6 +588,15 @@ in {
               # check back so a deploy shows up right away. `always` covers
               # 404s too, or Cloudflare keeps serving them after a deploy.
               add_header Cache-Control "no-cache" always;
+            '';
+          };
+          "= /tirinor".return = "301 /tirinor/";
+          "/tirinor/" = {
+            alias = "/var/www/tirinor/";
+            extraConfig = ''
+              add_header Cache-Control $tirinor_cache always;
+              # For people who get the link, not for search engines.
+              add_header X-Robots-Tag "noindex" always;
             '';
           };
           "/" = {
