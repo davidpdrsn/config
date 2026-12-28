@@ -14,4 +14,4 @@ When running into configuration issues, never run random commands to try and fix
 
 Never manually copy nix files onto the servers. Use the normal deployment workflow.
 
-Never use GitButler (`but`) in this repo, even though `.git/gitbutler` exists. Commit to `main` with plain `git` and push it. Never create pull requests.
+Never create pull requests to merge. Use `but merge`.
